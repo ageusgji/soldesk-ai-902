@@ -52,4 +52,5 @@ jobs:
             HOST="Public_H200_Server"
           fi
           echo "Deploying to: $HOST"
+          ssh "$HOST" "docker rm -f travel-mini-backend-w261127-c1-s8 travel-mini-frontend-w261127-c1-s8 2>/dev/null || true"
           ssh "$HOST" "cd ~/llm/soldesk-ai-902 && git pull origin main && cd travel-mini && docker compose up -d --build"
