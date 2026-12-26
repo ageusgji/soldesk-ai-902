@@ -4,7 +4,7 @@
   - POST /chat: 질문 → 임베딩 → 비슷한 조각 3개 → qwen3.5:4b 답변 → 답 · 출처 · 걸린 시간
   - 컨테이너 안에서는 8000번 포트로 켜지고, 바깥(H200)에서는 docker run -p 81XX:8000 으로 내 Docker 포트에 연결한다
   - 설정은 환경 변수로 받는다:  OLLAMA_URL (컨테이너에서는 수업용 Ollama 컨테이너 주소) · DATA_DIR (문서 폴더)
-  직접 실행(도커 없이 확인):  cd backend && DATA_DIR=../data uvicorn main:api --port 80XX
+  직접 실행(도커 없이 확인):  cd backend && DATA_DIR=../data uvicorn main:api --port 80XX  
 """
 import os
 import time
@@ -77,7 +77,7 @@ api = FastAPI(title="travel-mini API", description="Docker 실습용 가벼운 �
 @api.get("/health", summary="서버 상태 확인")
 def health():
     # ollama: 문서 준비가 끝났으면 ready, 아직 Ollama 에 연결되지 않았으면 not_connected
-    return {"version": "1.1", "status": "ok", "ollama": "ready" if store["chunks"] else "not_connected", "chunks": len(store["chunks"]),
+    return {"version": "1.3", "status": "ok", "ollama": "ready" if store["chunks"] else "not_connected", "chunks": len(store["chunks"]),
             "ollama_url": OLLAMA_URL, "host": os.environ.get("HOSTNAME", "")}
 
 
