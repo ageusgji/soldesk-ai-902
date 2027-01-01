@@ -1,0 +1,8 @@
+# 프로젝트 루트에서 streamlit run frontend/app.py 를 실행할 때 적용된다
+[server]
+address = "127.0.0.1"  # 공용 서버에서 외부에 열리지 않게. Docker에서는 0.0.0.0
+port = 8508            # 배정받은 실습용 프런트엔드 포트
+headless = true
+
+[browser]
+gatherUsageStats = false

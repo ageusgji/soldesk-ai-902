@@ -1,0 +1,8 @@
+# 이미지에 필요한 것만 보낸다
+*
+!requirements.txt
+!backend/
+!frontend/
+!.streamlit/
+**/__pycache__
+**/.DS_Store

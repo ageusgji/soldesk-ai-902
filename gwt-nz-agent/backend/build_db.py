@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -146,13 +147,60 @@ def load_folder(doc_type: str) -> tuple[list[Document], int, list[str]]:
     return docs, file_count, warnings
 
 
+HEADING = re.compile(r"^(?:=+ .+ =+|\d+\. .+|\[.+\])$")
+SUB_HEADING = re.compile(r"^\[.{1,10}\]$")  # [a면], [b면]
+
+
+def split_rules(text: str) -> list[str]:
+    """규칙 하나가 청크 하나가 되도록 나눈다. 여러 규칙이 섞인 청크는 임베딩이 흐려져 검색에서 밀린다.
+
+    - 'Q: ... A: ...'는 질문과 답 한 쌍
+    - '- ' 항목은 들여쓴 하위 줄까지 묶고, 앞에 제목을 붙여 어떤 규칙인지 알 수 있게 한다
+    이런 구조가 없는 글은 나누지 않고 그대로 돌려준다."""
+    if re.search(r"^Q:", text, re.MULTILINE):
+        return [part.strip() for part in re.split(r"\n(?=Q:)", text) if part.strip()]
+    if not re.search(r"^- ", text, re.MULTILINE):
+        return [text]
+
+    units: list[str] = []
+    heading = sub = ""
+    body: list[str] = []
+
+    def flush() -> None:
+        if body:
+            units.append("\n".join([h for h in (heading, sub) if h] + body))
+            body.clear()
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            flush()
+        elif SUB_HEADING.match(line):
+            flush()
+            sub = stripped
+        elif HEADING.match(line):
+            flush()
+            heading, sub = stripped, ""
+        else:
+            if line.startswith("- "):
+                flush()
+            body.append(line.rstrip())
+    flush()
+    return units
+
+
 def split(docs: list[Document]) -> list[Document]:
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
         separators=["\n\n", "\n", ". ", " ", ""],
     )
-    return splitter.split_documents(docs)
+    units = [
+        Document(page_content=unit, metadata=doc.metadata)
+        for doc in docs
+        for unit in split_rules(doc.page_content)
+    ]
+    return splitter.split_documents(units)  # 600자를 넘는 규칙만 다시 나뉜다
 
 
 def drop_collection(client, name: str) -> None:

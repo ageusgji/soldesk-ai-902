@@ -1,0 +1,18 @@
+# 빌드는 프로젝트 루트에서: docker compose build
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
+WORKDIR /app
+
+# 코드만 바뀌면 이 단계는 캐시를 쓴다. 버전은 requirements.txt 한 곳에서 관리한다
+COPY requirements.txt .
+RUN grep -v '^streamlit==' requirements.txt > /tmp/backend.txt \
+    && pip install --no-cache-dir -r /tmp/backend.txt
+
+COPY backend/ backend/
+
+# 호스트 파일이 소유자만 읽을 수 있는 권한(600/700)이어도, 컨테이너의 일반 사용자가 읽을 수 있게 한다
+RUN chmod -R a+rX /app
+
+# 벡터 DB는 이미지에 넣지 않고 docker-compose.yml에서 연결한다
+CMD ["python", "-m", "backend.main"]

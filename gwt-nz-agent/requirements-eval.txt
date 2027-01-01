@@ -1,0 +1,3 @@
+-r requirements.txt
+# eval_ragas.py
+ragas==0.4.4

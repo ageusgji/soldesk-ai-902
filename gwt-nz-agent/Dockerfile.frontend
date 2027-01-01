@@ -1,0 +1,17 @@
+# 빌드는 프로젝트 루트에서: docker compose build
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
+WORKDIR /app
+
+COPY requirements.txt .
+RUN grep -E '^(streamlit|requests)==' requirements.txt > /tmp/frontend.txt \
+    && pip install --no-cache-dir -r /tmp/frontend.txt
+
+COPY .streamlit/ .streamlit/
+COPY frontend/ frontend/
+
+# 호스트 파일이 소유자만 읽을 수 있는 권한(600/700)이어도, 컨테이너의 일반 사용자가 읽을 수 있게 한다
+RUN chmod -R a+rX /app
+
+CMD ["streamlit", "run", "frontend/app.py"]
